@@ -8,6 +8,7 @@ import { useChatStore } from "../store/chat-store";
 
 export function UserList() {
     const { users } = useChatStore();
+    const onlineUsers = users.filter(user => user.online);
 
     return (
         <div className="w-64 border-l border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 p-4">
@@ -17,7 +18,7 @@ export function UserList() {
                     在线用户
                 </h3>
                 <Badge variant="secondary" className="ml-auto">
-                    {users.length}
+                    {onlineUsers.length}
                 </Badge>
             </div>
             <div className="space-y-2">

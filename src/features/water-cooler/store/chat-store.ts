@@ -5,6 +5,10 @@ export interface Message {
     userId: string;
     username: string;
     content: string;
+    type?: 'text' | 'file' | 'image';
+    fileUrl?: string;
+    fileName?: string;
+    fileSize?: number;
     timestamp: number;
     avatar?: string;
 }

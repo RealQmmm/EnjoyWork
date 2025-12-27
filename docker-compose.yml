@@ -10,6 +10,8 @@ services:
       - .:/app
       - /app/node_modules
       - /app/.next
+      - enjoywork-data:/app/data
+      - enjoywork-uploads:/app/public/uploads
     environment:
       - NODE_ENV=development
       - WATCHPACK_POLLING=true
@@ -51,3 +53,6 @@ networks:
   enjoywork-network:
     driver: bridge
 
+volumes:
+  enjoywork-data:
+  enjoywork-uploads:

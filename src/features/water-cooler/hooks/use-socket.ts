@@ -7,6 +7,7 @@ import { useChatStore, type Message, type User } from "../store/chat-store";
 export function useSocket() {
     const {
         addMessage,
+        setMessages,
         addUser,
         removeUser,
         setUsers,
@@ -37,6 +38,11 @@ export function useSocket() {
             addMessage(message);
         });
 
+        // 监听历史消息
+        socket.on("history-messages", (messages: Message[]) => {
+            setMessages(messages);
+        });
+
         // 监听用户加入事件
         socket.on("user-joined", (user: User) => {
             addUser(user);
@@ -62,13 +68,14 @@ export function useSocket() {
             socket.off("connect");
             socket.off("disconnect");
             socket.off("message");
+            socket.off("history-messages");
             socket.off("user-joined");
             socket.off("user-left");
             socket.off("users-list");
             socket.off("user-typing");
             socket.disconnect();
         };
-    }, [addMessage, addUser, removeUser, setUsers, setConnected, setUserTyping]);
+    }, [addMessage, setMessages, addUser, removeUser, setUsers, setConnected, setUserTyping]);
 
     // 发送消息
     const sendMessage = (content: string) => {
@@ -79,11 +86,51 @@ export function useSocket() {
             userId: currentUser.id,
             username: currentUser.username,
             content: content.trim(),
+            type: 'text',
             timestamp: Date.now(),
             avatar: currentUser.avatar,
         };
 
         socket.emit("send-message", message);
+    };
+
+    // 发送文件消息
+    const sendFileMessage = async (file: File) => {
+        if (!currentUser) return;
+
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const response = await fetch('/api/upload', {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!response.ok) {
+                throw new Error('文件上传失败');
+            }
+
+            const data = await response.json();
+
+            const message: Message = {
+                id: Date.now().toString(),
+                userId: currentUser.id,
+                username: currentUser.username,
+                content: `分享了文件: ${data.filename}`,
+                type: file.type.startsWith('image/') ? 'image' : 'file',
+                fileUrl: data.url,
+                fileName: data.filename,
+                fileSize: data.size,
+                timestamp: Date.now(),
+                avatar: currentUser.avatar,
+            };
+
+            socket.emit("send-message", message);
+        } catch (error) {
+            console.error('文件上传失败:', error);
+            throw error;
+        }
     };
 
     // 发送打字状态
@@ -117,6 +164,7 @@ export function useSocket() {
 
     return {
         sendMessage,
+        sendFileMessage,
         sendTyping,
         joinChat,
     };
